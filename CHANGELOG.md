@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## 2026.12.03
+
+### What Changed
+- **A machine that no longer has NVIDIA stops waiting for the NVIDIA driver at login.** When the SSD moves to a PC
+  without NVIDIA, the card is taken out, or the driver is removed, kiro-hwd's drm-wait files stayed: the login screen
+  waited up to 60 s for `nvidia_drm` at every boot and `modules-load` failed on it. Now `kiro-hwd install` (no
+  NVIDIA GPU) and `kiro-hwd drm-wait` (no NVIDIA driver or GPU) remove them, and a new pacman hook runs that cleanup
+  when nvidia-utils is removed. Found on riker (2026-12-03) while checking the MASTER_TODO iGPU + NVIDIA item.
+- Same check, first half: with a screen on the motherboard HDMI and the BIOS starting the iGPU, drm-wait alone is
+  enough (Xorg takes the RTX 2060 with the NVIDIA driver, Hyprland lights all three screens); no `PrimaryGPU` file.
+
+### Technical Details
+- `apply.remove_drm_wait()`: removes the four drm-wait files and `10-kiro-hwd-kms.conf`, only when they start with
+  kiro-hwd's header (a user's own drop-in in the same folder stays).
+- `cli`: `drm-wait` prints "Nothing to write (reason)" and cleans up; it rebuilds the initramfs when the kms file
+  went (not with `--no-initramfs`). `install` cleans up in its "Nothing to install." branch (not on `--dry-run`) and
+  says to run `mkinitcpio -P`. Both also remove the `--once` mark, or a driver reinstalled later through pacman
+  would skip drm-wait.
+- `usr/share/libalpm/hooks/61-kiro-hwd-drm-wait.hook`: Remove of `nvidia-utils` / `nvidia-*xx-utils` →
+  `kiro-hwd drm-wait --no-initramfs`; runs before `90-mkinitcpio-install.hook`, which rebuilds after the DKMS removal
+  (the same arrangement as the flip-fix hook).
+- Man page: `drm-wait` documented (it was missing), `install` no longer mentions the removed early-module file.
+- `ids/UPSTREAM` synced from production (chwd 90ece32, no ID changes), so the twin's tree matches again.
+- Tests: two new (driver gone → 5 files and the mark removed, a user's file kept, a second run removes nothing;
+  install without NVIDIA cleans up, `--dry-run` does not); 23 pass, ruff clean. Checked on riker with the twin's code
+  from a temporary copy and kiro-hwd's test hooks: with the RTX 2060 the files stay, with an Intel-only fake PCI list
+  all five go.
+
+### Files Modified
+- `usr/lib/kiro-hwd/kiro_hwd/apply.py`, `usr/lib/kiro-hwd/kiro_hwd/cli.py`
+- `usr/share/libalpm/hooks/61-kiro-hwd-drm-wait.hook` (new)
+- `usr/share/man/man8/kiro-hwd.8`, `usr/share/kiro-hwd/ids/UPSTREAM`
+- `tests/test_kiro_hwd.py`, `CHANGELOG.md`
+
 ## 2026.11.30
 
 ### What Changed
