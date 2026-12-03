@@ -27,6 +27,12 @@
   install without NVIDIA cleans up, `--dry-run` does not); 23 pass, ruff clean. Checked on riker with the twin's code
   from a temporary copy and kiro-hwd's test hooks: with the RTX 2060 the files stay, with an Intel-only fake PCI list
   all five go.
+- **Tested for real on riker (26.12-01):** `pacman -Rns nvidia-open-dkms nvidia-utils` → the new hook ran at 6/9
+  ("Nothing to write (no NVIDIA driver installed)", every drm-wait file removed, the mark gone), then
+  90-mkinitcpio-install rebuilt both images at 8/9. After a reboot SDDM was active 5.5 s after boot (no 60 s wait),
+  no kiro-hwd unit in the display manager, `modules-load` clean, nouveau + i915. `kiro-hwd install` then put the
+  driver back (620.73.04), wrote the drm-wait files again; after `mkinitcpio -P` and a reboot: nvidia_drm loaded,
+  the wait target active, SDDM at 5.6 s.
 
 ### Files Modified
 - `usr/lib/kiro-hwd/kiro_hwd/apply.py`, `usr/lib/kiro-hwd/kiro_hwd/cli.py`
