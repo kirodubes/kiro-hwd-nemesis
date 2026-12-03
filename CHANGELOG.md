@@ -10,6 +10,8 @@
   when nvidia-utils is removed. Found on riker (2026-12-03) while checking the MASTER_TODO iGPU + NVIDIA item.
 - Same check, first half: with a screen on the motherboard HDMI and the BIOS starting the iGPU, drm-wait alone is
   enough (Xorg takes the RTX 2060 with the NVIDIA driver, Hyprland lights all three screens); no `PrimaryGPU` file.
+  Under X11 it is not: on the Kiro 26.12.03 ISO install (XFCE) X runs on the Intel iGPU and the two screens on the
+  RTX 2060 stay black. Mixed setups only (P3); real users plug every screen into NVIDIA.
 
 ### Technical Details
 - `apply.remove_drm_wait()`: removes the four drm-wait files and `10-kiro-hwd-kms.conf`, only when they start with
