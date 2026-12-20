@@ -104,6 +104,22 @@ class ApplyTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_lib32_only_with_multilib_and_steam(self):
+        self.assertTrue(apply.wants_lib32({"steam"}, ["core", "extra", "multilib"]))
+        self.assertFalse(apply.wants_lib32({"steam"}, ["core", "extra"]))
+        self.assertFalse(apply.wants_lib32({"firefox"}, ["core", "multilib"]))
+
+    def test_package_list_adds_lib32_halves(self):
+        prof = profiles.Profile("nvidia-580xx", "", ["nvidia-580"], ["nvidia-580xx-utils", "opencl-nvidia-580xx"], False)
+        choice = profiles.Choice(prof, None)
+        pkgs = apply.package_list(choice, profiles.Prime([], [], []), [], lib32=True)
+        self.assertIn("lib32-nvidia-580xx-utils", pkgs)
+        self.assertIn("lib32-opencl-nvidia-580xx", pkgs)
+
+    def test_remove_command_includes_lib32(self):
+        cmd = apply.remove_command(["lib32-nvidia-utils", "nvidia-utils"])
+        self.assertEqual(cmd, "pacman -Rdd lib32-nvidia-utils nvidia-utils")
+
     def test_package_list_headers_prime_no_lib32(self):
         choice = profiles.Choice(self.open, self.gpu, prime=True)
         pkgs = apply.package_list(choice, self.prime, headers=["linux-cachyos-headers"])

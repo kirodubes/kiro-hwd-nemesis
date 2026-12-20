@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 2026.12.20
+
+### What Changed
+- **A driver switch keeps Steam working.** Kiro installs no 32-bit packages, but a user who turned multilib on and set
+  up Steam (Gaming Tweak Tool does both) has `lib32-nvidia-utils` next to the driver. On a branch switch (620 to
+  580xx or back) kiro-hwd stopped on it with "pacman -Rns" advice that fails (lib32-nvidia-utils needs nvidia-utils),
+  and the new driver came without its 32-bit half, so Steam lost its Vulkan driver.
+- Now, when multilib is on and Steam (or lib32-vulkan-icd-loader) is installed, `kiro-hwd install` adds the 32-bit
+  halves of the new driver, from the same repo as the driver. The Stop message prints the exact command that removes
+  the old branch, 32-bit packages included. kiro-hwd still never removes a driver itself.
+
+### Technical Details
+- `apply.LIB32_FOR` maps nvidia-utils, opencl-nvidia and their 580xx forms to their lib32 packages;
+  `wants_lib32(installed, enabled_repos)` and `package_list(..., lib32=True)` add them; `remove_command()` builds
+  `pacman -Rdd <old branch>` (-dd: Steam depends on a lib32 Vulkan driver until the new one is installed).
+- profiles.toml still lists no lib32 package: they are derived. Man page updated. 3 new tests (29 in all).
+
+### Files Modified
+- `usr/lib/kiro-hwd/kiro_hwd/apply.py`, `usr/lib/kiro-hwd/kiro_hwd/cli.py`, `usr/share/kiro-hwd/profiles.toml`,
+  `usr/share/man/man8/kiro-hwd.8`, `tests/test_kiro_hwd.py`, `CHANGELOG.md`
+
 ## 2026.12.03
 
 ### What Changed

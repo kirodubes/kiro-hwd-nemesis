@@ -4,7 +4,8 @@
 # Profiles run oldest driver to newest: with several NVIDIA GPUs the newest wins.
 # A GPU gets the first profile whose `ids` lists contain its device ID; a GPU on no list gets the profile
 # marked `fallback`. `packages` install from the first repo that has them: Arch repos, then chaotic-aur,
-# then cachyos. Kiro supports x86_64 only: no lib32 packages.
+# then cachyos. No lib32 packages here: kiro-hwd adds the 32-bit halves itself only when multilib is on and Steam
+# is installed (apply.LIB32_FOR).
 
 # Kepler and older: upstream dropped its 470xx profile and Kiro targets newer machines,
 # so these cards stay on the open nouveau driver the ISO already ships.

@@ -172,12 +172,17 @@ def cmd_install(args: argparse.Namespace) -> int:
         return 0
 
     etc_conf = Path("/etc/pacman.conf")
-    wanted = apply.package_list(choice, prime, apply.kernel_headers())
+    installed = apply.installed_packages()
+    lib32 = apply.wants_lib32(installed, repos.enabled_repos(etc_conf.read_text()))
+    wanted = apply.package_list(choice, prime, apply.kernel_headers(), lib32)
+    if lib32:
+        print("Steam    multilib is on and Steam is installed: the 32-bit driver comes along")
 
-    conflicts = apply.conflicting_drivers(apply.installed_packages(), wanted)
+    conflicts = apply.conflicting_drivers(installed, wanted)
     if conflicts:
         print("Stop     another NVIDIA driver is installed: " + " ".join(conflicts))
-        print("         Remove it first (pacman -Rns), then run kiro-hwd install again.")
+        print("         Remove it first, then run kiro-hwd install again:")
+        print("         " + apply.remove_command(conflicts))
         if not args.dry_run:
             return 1
 

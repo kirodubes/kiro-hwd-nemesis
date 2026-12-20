@@ -36,6 +36,15 @@ DRM_WAIT_MARK = Path("/var/lib/kiro-hwd/drm-wait-done")  # `drm-wait --once` ran
 OLD_EARLY_KMS = "10-kiro-hwd.conf"  # MODULES+=(nvidia …) written by kiro-hwd up to 26.11-06
 # Driver packages of another NVIDIA branch block an install; kiro-hwd never removes them itself.
 DRIVER_PREFIXES = ("nvidia", "lib32-nvidia", "opencl-nvidia", "lib32-opencl-nvidia")
+# Kiro installs no lib32 itself (multilib is off). When the user turned multilib on and set up Steam (Gaming Tweak
+# Tool does), a driver install must bring the 32-bit half of the new driver, or Steam loses its Vulkan driver.
+LIB32_FOR = {
+    "nvidia-utils": "lib32-nvidia-utils",
+    "opencl-nvidia": "lib32-opencl-nvidia",
+    "nvidia-580xx-utils": "lib32-nvidia-580xx-utils",
+    "opencl-nvidia-580xx": "lib32-opencl-nvidia-580xx",
+}
+STEAM_MARKERS = ("steam", "lib32-vulkan-icd-loader")
 
 
 def kernel_headers(modules: Path = Path("/usr/lib/modules")) -> list[str]:
@@ -44,15 +53,28 @@ def kernel_headers(modules: Path = Path("/usr/lib/modules")) -> list[str]:
     return [f"{name}-headers" for name in sorted(names)]
 
 
-def package_list(choice: Choice, prime: Prime, headers: list[str]) -> list[str]:
-    """Every package the choice needs, in a stable order without duplicates."""
+def package_list(choice: Choice, prime: Prime, headers: list[str], lib32: bool = False) -> list[str]:
+    """Every package the choice needs, in a stable order without duplicates; lib32 adds the 32-bit halves."""
     profile = choice.profile
     pkgs = list(profile.packages)
     if profile.headers:
         pkgs += headers
     if choice.prime:
         pkgs += prime.packages
+    if lib32:
+        pkgs += [LIB32_FOR[p] for p in profile.packages if p in LIB32_FOR]
     return list(dict.fromkeys(pkgs))
+
+
+def wants_lib32(installed: set[str], enabled: list[str]) -> bool:
+    """True when multilib is on and Steam (or its 32-bit Vulkan loader) is installed."""
+    return "multilib" in enabled and any(p in installed for p in STEAM_MARKERS)
+
+
+def remove_command(conflicts: list[str]) -> str:
+    """The command that removes another branch, 32-bit halves included, in one go."""
+    # -dd: Steam depends on a lib32 Vulkan driver; the next kiro-hwd install brings the new branch's one
+    return "pacman -Rdd " + " ".join(conflicts)
 
 
 def conflicting_drivers(installed: set[str], wanted: list[str]) -> list[str]:
