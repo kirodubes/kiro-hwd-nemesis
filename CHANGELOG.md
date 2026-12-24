@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026.12.24
+
+### What Changed
+- The maintainer check for new chwd commits plays a sound with its notification. Not part of the package.
+
+### Technical Details
+- `sound-file` hint on `notify-send`; the notification daemon plays it.
+
+### Files Modified
+- `tools/check-chwd.sh`
+
 ## 2026.12.20
 
 ### What Changed

@@ -117,7 +117,8 @@ changed_areas() {
 
 notify() {
     if command -v notify-send >/dev/null 2>&1; then
-        notify-send --app-name=kiro-hwd --icon=dialog-information "$1" "$2" || true
+        notify-send --app-name=kiro-hwd --icon=dialog-information \
+            --hint=string:sound-file:/usr/share/sounds/ocean/stereo/message-attention.oga "$1" "$2" || true
     fi
 }
 
