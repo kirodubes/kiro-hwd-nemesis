@@ -3,10 +3,16 @@
 ## 2026.12.31
 
 ### What Changed
+- **`kiro-hwd install` works on an installed Kiro with an older NVIDIA card (Maxwell, Pascal, Volta: about GTX 700 to 1000).** It updated the system and then stopped without a driver, also behind
+  "Install the NVIDIA driver" in ArchLinux Tweak Tool. Installing Kiro itself with "auto-detect" was not affected.
 - **kiro-hwd rebuilds the boot image the PC really starts from.** With systemd-boot, Kiro starts from a copy on the boot partition that
   `mkinitcpio -P` never touches, so a change by kiro-hwd (for example keeping nouveau out of early boot) waited for the next kernel or driver update.
 
 ### Technical Details
+- Kiro ships `libxnvctrl` without a driver, for `xfce4-sensors-plugin`. `libxnvctrl-580xx` conflicts with it, and `pacman --noconfirm` answers no to the swap. `apply.control_library_to_swap()`
+  finds that case, and only then the driver install gets `--ask=4` (replace a conflicting package, in the same transaction). Drivers of another branch still stop the install earlier.
+- Tested on the MSI laptop (Intel UHD 630 + GTX 1050 Ti Mobile, Kiro v27.01.06, free driver) with the button in ArchLinux Tweak Tool: 580.196.11 for both kernels, after a restart `prime-run` uses the
+  NVIDIA card, `kiro-audit` 146 / 0 / 0.
 - Tested on riker (systemd-boot, RTX 2060): after `drm-wait` both images on the boot partition were new, a second run rebuilt nothing.
 - `apply.initramfs_command()`: `kernel-install add-all` when the kernel command line has `initrd=\`, else `mkinitcpio -P`; used by `drm-wait` (twice)
   and `flip-fix`. `install` still leaves the rebuild to the caller, and now prints the right command. The installer passes `--no-initramfs`: unchanged.

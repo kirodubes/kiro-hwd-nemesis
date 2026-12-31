@@ -82,6 +82,14 @@ def conflicting_drivers(installed: set[str], wanted: list[str]) -> list[str]:
     return sorted(p for p in installed if p.startswith(DRIVER_PREFIXES) and p not in wanted and p != "nvidia-prime")
 
 
+def control_library_to_swap(installed: set[str], wanted: list[str]) -> str:
+    """The installed libxnvctrl of another branch, which the new nvidia-settings replaces; "" when there is none."""
+    # Kiro ships libxnvctrl without a driver, for xfce4-sensors-plugin. libxnvctrl-580xx conflicts with it and provides
+    # it, and pacman --noconfirm answers "no" to that swap: no driver at all on Pascal (MSI laptop, 2026-12-31).
+    own = "libxnvctrl-580xx" if "nvidia-580xx-settings" in wanted else "libxnvctrl"
+    return next((p for p in ("libxnvctrl", "libxnvctrl-580xx") if p in installed and p != own), "")
+
+
 def initramfs_command(cmdline: Path = Path("/proc/cmdline")) -> list[str]:
     """The command that rebuilds the initramfs this machine boots from."""
     # systemd-boot entries made by kernel-install boot <ESP>/<machine-id>/<kernel>/initrd. mkinitcpio -P only writes

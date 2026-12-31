@@ -139,6 +139,14 @@ class ApplyTests(unittest.TestCase):
         installed = {"nvidia-utils", "nvidia-prime", "nvidia-580xx-utils", "mesa"}
         self.assertEqual(apply.conflicting_drivers(installed, wanted), ["nvidia-utils"])
 
+    def test_control_library_of_another_branch_is_swapped(self):
+        pascal, modern = ["nvidia-580xx-utils", "nvidia-580xx-settings"], ["nvidia-utils", "nvidia-settings"]
+        self.assertEqual(apply.control_library_to_swap({"libxnvctrl", "xfce4-panel"}, pascal), "libxnvctrl")
+        self.assertEqual(apply.control_library_to_swap({"libxnvctrl-580xx"}, modern), "libxnvctrl-580xx")
+        self.assertEqual(apply.control_library_to_swap({"libxnvctrl-580xx"}, pascal), "")
+        self.assertEqual(apply.control_library_to_swap({"libxnvctrl"}, modern), "")
+        self.assertEqual(apply.control_library_to_swap(set(), pascal), "")
+
     def test_drm_wait_desktop_drops_kms_prime_keeps_it(self):
         etc = self.root / "etc"
         written, removed, initramfs = apply.write_drm_wait(profiles.Choice(self.open, self.gpu), etc)

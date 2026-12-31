@@ -203,7 +203,9 @@ def cmd_install(args: argparse.Namespace) -> int:
         if args.dry_run:
             print("Dry run: nothing installed.")
             return 0
-        subprocess.run(["pacman", "--config", str(conf), "-S", "--needed", "--noconfirm",
+        # --ask=4: say yes to replacing a conflicting package, in the same transaction. Only for this one library.
+        swap = ["--ask=4"] if apply.control_library_to_swap(apply.installed_packages(), wanted) else []
+        subprocess.run(["pacman", "--config", str(conf), "-S", "--needed", "--noconfirm", *swap,
                         *[f"{repo}/{pkg}" for repo, pkg in found]], check=True)
 
     written, removed, _initramfs = apply.write_drm_wait(choice, _etc())
