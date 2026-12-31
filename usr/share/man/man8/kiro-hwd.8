@@ -45,7 +45,9 @@ when multilib is on and Steam is installed: then the 32-bit half of the driver c
 and records the result in /var/lib/kiro-hwd/state. Stops when another NVIDIA driver branch is installed, and
 prints the pacman command that removes it, 32-bit packages included. On a
 machine without an NVIDIA GPU it installs nothing and removes kiro-hwd's drm-wait files, which would otherwise
-hold the login screen back. Run mkinitcpio -P afterwards (the Kiro installer does this).
+hold the login screen back. Rebuild the initramfs afterwards with the command it
+prints: kernel-install add-all on systemd-boot entries made by kernel-install, else mkinitcpio -P (the Kiro installer
+does this itself).
 .TP
 .B install \-\-dry\-run
 Show the packages and the repo each comes from; install nothing. Needs no root.
@@ -68,7 +70,7 @@ everywhere else. Runs on a kiro-hwd upgrade.
 While the installed nvidia-utils is a 620.x build, write /etc/modprobe.d/11-kiro-hwd-flip.conf
 (options nvidia_modeset opportunistic_flip_sync=0) against NVIDIA bug 7126445: a black screen at the Wayland login
 with two or more screens. Otherwise remove it. When the file changed and nvidia is in the initramfs
-(10-kiro-hwd.conf), run mkinitcpio -P, unless
+(10-kiro-hwd.conf), rebuild the initramfs, unless
 .B \-\-no\-initramfs
 is given. Run by /usr/share/libalpm/hooks/60-kiro-hwd-flip.hook (with \-\-no\-initramfs: a driver change also triggers
 the mkinitcpio hook, which rebuilds after DKMS) whenever nvidia-utils is installed, upgraded or removed.

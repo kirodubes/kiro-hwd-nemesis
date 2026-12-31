@@ -82,6 +82,21 @@ def conflicting_drivers(installed: set[str], wanted: list[str]) -> list[str]:
     return sorted(p for p in installed if p.startswith(DRIVER_PREFIXES) and p not in wanted and p != "nvidia-prime")
 
 
+def initramfs_command(cmdline: Path = Path("/proc/cmdline")) -> list[str]:
+    """The command that rebuilds the initramfs this machine boots from."""
+    # systemd-boot entries made by kernel-install boot <ESP>/<machine-id>/<kernel>/initrd. mkinitcpio -P only writes
+    # /boot/initramfs-*.img, so the booted copy stayed old (riker, 2026-12-31). systemd-boot passes such an entry's
+    # initrd on the kernel command line with backslashes; GRUB, limine and refind don't.
+    if cmdline.is_file() and "initrd=\\" in cmdline.read_text():
+        return ["kernel-install", "add-all"]
+    return ["mkinitcpio", "-P"]
+
+
+def rebuild_initramfs() -> None:
+    """Rebuild the initramfs this machine boots from."""
+    subprocess.run(initramfs_command(), check=True)
+
+
 def installed_packages() -> set[str]:
     """Names of all installed packages."""
     out = subprocess.run(["pacman", "-Qq"], capture_output=True, text=True, check=False).stdout

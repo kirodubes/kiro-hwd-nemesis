@@ -120,7 +120,7 @@ def cmd_flip_fix(args: argparse.Namespace) -> int:
     # DKMS has built the new modules; rebuilding here would run before that.
     if (not args.no_initramfs and (apply.MKINITCPIO_DIR / "10-kiro-hwd.conf").is_file()
             and conf_dir == apply.MODPROBE_DIR):
-        subprocess.run(["mkinitcpio", "-P"], check=True)
+        apply.rebuild_initramfs()
     return 0
 
 
@@ -136,7 +136,7 @@ def cmd_drm_wait(args: argparse.Namespace) -> int:
         print(f"Nothing to write ({reason})")
         # Without an NVIDIA driver or GPU the login screen must not wait for nvidia_drm (60 s per boot).
         if _remove_drm_wait(mark) and not args.no_initramfs and _etc() == apply.ETC:
-            subprocess.run(["mkinitcpio", "-P"], check=True)
+            apply.rebuild_initramfs()
         return 0
     etc = _etc()
     written, removed, initramfs = apply.write_drm_wait(choice, etc)
@@ -144,7 +144,7 @@ def cmd_drm_wait(args: argparse.Namespace) -> int:
     _mark(mark)
     # The installer passes --no-initramfs: its initcpio job builds the image right after.
     if initramfs and not args.no_initramfs and etc == apply.ETC:
-        subprocess.run(["mkinitcpio", "-P"], check=True)
+        apply.rebuild_initramfs()
     return 0
 
 
@@ -168,7 +168,7 @@ def cmd_install(args: argparse.Namespace) -> int:
         print("Nothing to install.")
         # A machine that had NVIDIA (moved SSD, card taken out) must not keep waiting for nvidia_drm.
         if not args.dry_run and _remove_drm_wait(_drm_wait_mark()):
-            print("Run mkinitcpio -P to put the kms hook back in the initramfs.")
+            print(f"Run {' '.join(apply.initramfs_command())} to put the kms hook back in the initramfs.")
         return 0
 
     etc_conf = Path("/etc/pacman.conf")
@@ -216,7 +216,7 @@ def cmd_install(args: argparse.Namespace) -> int:
     if choice.prime:
         apply.enable_services(prime.services)
     apply.write_state(choice, found, _version())
-    print("Done. The initramfs is rebuilt by the installer, or run: mkinitcpio -P")
+    print(f"Done. The initramfs is rebuilt by the installer, or run: {' '.join(apply.initramfs_command())}")
     return 0
 
 
@@ -231,10 +231,10 @@ def main(argv: list[str] | None = None) -> int:
     install.set_defaults(func=cmd_install)
     sub.add_parser("power", help="write or remove the Turing laptop power option only").set_defaults(func=cmd_power)
     flip = sub.add_parser("flip-fix", help="write or remove the NVIDIA 620 flip-timeout option")
-    flip.add_argument("--no-initramfs", action="store_true", help="never run mkinitcpio (used by the pacman hook)")
+    flip.add_argument("--no-initramfs", action="store_true", help="never rebuild the initramfs (used by the pacman hook)")
     flip.set_defaults(func=cmd_flip_fix)
     wait = sub.add_parser("drm-wait", help="make the login screen wait for the installed NVIDIA driver (offline)")
-    wait.add_argument("--no-initramfs", action="store_true", help="never run mkinitcpio (used by the installer)")
+    wait.add_argument("--no-initramfs", action="store_true", help="never rebuild the initramfs (used by the installer)")
     wait.add_argument("--once", action="store_true", help="only if drm-wait never ran here before (package upgrades)")
     wait.set_defaults(func=cmd_drm_wait)
     args = parser.parse_args(argv)

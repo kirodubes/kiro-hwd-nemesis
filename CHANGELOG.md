@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026.12.31
+
+### What Changed
+- **kiro-hwd rebuilds the boot image the PC really starts from.** With systemd-boot, Kiro starts from a copy on the boot partition that
+  `mkinitcpio -P` never touches, so a change by kiro-hwd (for example keeping nouveau out of early boot) waited for the next kernel or driver update.
+
+### Technical Details
+- Tested on riker (systemd-boot, RTX 2060): after `drm-wait` both images on the boot partition were new, a second run rebuilt nothing.
+- `apply.initramfs_command()`: `kernel-install add-all` when the kernel command line has `initrd=\`, else `mkinitcpio -P`; used by `drm-wait` (twice)
+  and `flip-fix`. `install` still leaves the rebuild to the caller, and now prints the right command. The installer passes `--no-initramfs`: unchanged.
+
+### Files Modified
+- `usr/lib/kiro-hwd/kiro_hwd/apply.py`, `cli.py`, `usr/share/man/man8/kiro-hwd.8`, `tests/test_kiro_hwd.py`
+
 ## 2026.12.24
 
 ### What Changed

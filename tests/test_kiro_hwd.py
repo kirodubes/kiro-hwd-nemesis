@@ -240,14 +240,27 @@ class ApplyTests(unittest.TestCase):
         self.assertTrue(own.is_file())
         self.assertNotIn("Removed", self._hwd(nvidia, ["drm-wait", "--no-initramfs"], set()))
 
+    def test_initramfs_command_follows_the_boot_entry(self):
+        cmdline = self.root / "cmdline"
+        cases = (("initrd=\\0123abcd\\7.4.0-6-cachyos\\initrd quiet rw root=UUID=1", ["kernel-install", "add-all"]),
+                 ("BOOT_IMAGE=/boot/vmlinuz-linux root=UUID=1 rw quiet", ["mkinitcpio", "-P"]))
+        for text, wanted in cases:
+            cmdline.write_text(text + "\n")
+            with self.subTest(text=text):
+                self.assertEqual(apply.initramfs_command(cmdline), wanted)
+        self.assertEqual(apply.initramfs_command(self.root / "missing"), ["mkinitcpio", "-P"])
+
     def test_install_without_nvidia_removes_the_drm_wait_files_but_not_on_dry_run(self):
+        from unittest import mock
+
         nvidia = fake_sysfs(self.root / "sys", ("0000:01:00.0", "0x10de", "0x1f08", "0x030000"))
         intel = fake_sysfs(self.root / "sys-intel", ("0000:00:02.0", "0x8086", "0x5912", "0x030000"))
         self._hwd(nvidia, ["drm-wait", "--no-initramfs"], {"nvidia-utils"})
         dropin = self.root / "etc/systemd/system/display-manager.service.d/10-kiro-hwd-nvidia.conf"
         self.assertIn("Nothing to install.", self._hwd(intel, ["install", "--dry-run"], set()))
         self.assertTrue(dropin.is_file())
-        out = self._hwd(intel, ["install"], set())
+        with mock.patch.object(apply, "initramfs_command", return_value=["mkinitcpio", "-P"]):
+            out = self._hwd(intel, ["install"], set())
         self.assertIn("Nothing to install.", out)
         self.assertIn("mkinitcpio -P", out)
         self.assertFalse(dropin.exists())
